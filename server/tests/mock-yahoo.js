@@ -1,6 +1,7 @@
 'use strict';
 // Faux serveur Yahoo pour les tests. Symboles speciaux :
 //   NOPE -> 404   LIMIT -> 429   DOWN -> 500   NULLB -> une barre avec valeur nulle
+//   stats.refuse = 429 (ou 403, 500...) : TOUTES les requetes de graphique sont refusees
 
 const http = require('http');
 
@@ -53,6 +54,7 @@ function createMock() {
     const m = u.pathname.match(/^\/v8\/finance\/chart\/(.+)$/);
     if (m) {
       stats.chart++;
+      if (stats.refuse) return send(stats.refuse, 'refuse');
       const sym = decodeURIComponent(m[1]);
       if (sym === 'NOPE') {
         return send(404, { chart: { result: null, error: { code: 'Not Found', description: 'x' } } });

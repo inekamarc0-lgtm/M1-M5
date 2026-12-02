@@ -63,7 +63,7 @@ async function main() {
   check(fbr.bars.length > 0, 'repli query2 : barres recues');
 
   // 4) Routes HTTP
-  const app = buildServer({ YAHOO_BASE_URLS: mock.url, RATE_LIMIT: '1000' });
+  const app = buildServer({ YAHOO_BASE_URLS: mock.url, RATE_LIMIT: '1000', COOLDOWN_S: '0' });
   const base = await listen(app.server);
   let r = await get(base, '/api/health');
   check(r.status === 200 && r.json.ok === true && r.json.source[0] === 'yahoo', 'health');
