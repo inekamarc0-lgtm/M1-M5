@@ -19,6 +19,8 @@ function loadConfig(env) {
       .split(',')
       .map(function (s) { return s.trim().toLowerCase(); })
       .filter(Boolean),
+    // Pause (secondes) apres un refus du fournisseur ; elle double a chaque echec. 0 = desactive.
+    cooldownS: e.COOLDOWN_S === undefined ? 30 : Math.max(0, parseInt(e.COOLDOWN_S, 10) || 0),
     yahooBases: bases, // vide = adresses officielles de Yahoo
     // Version du deploiement (Render la fournit) ; sinon, date de demarrage.
     version: String(e.RENDER_GIT_COMMIT || e.APP_VERSION || 'start-' + Date.now())
