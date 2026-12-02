@@ -1,9 +1,10 @@
 'use strict';
 // SEUL fichier du navigateur qui connait les routes /api/*.
 GT.api = (function () {
-  function fail(status, message) {
+  function fail(status, message, retryAfter) {
     const e = new Error(message);
     e.status = status;
+    e.retryAfter = retryAfter > 0 ? retryAfter : 0;   // secondes conseillees par le serveur
     return e;
   }
 
@@ -17,7 +18,7 @@ GT.api = (function () {
     }
     let json = null;
     try { json = await res.json(); } catch (e) { /* corps non JSON */ }
-    if (!res.ok) throw fail(res.status, (json && json.error) || 'Erreur ' + res.status);
+    if (!res.ok) throw fail(res.status, (json && json.error) || 'Erreur ' + res.status, json && json.retryAfter);
     return json;
   }
 
