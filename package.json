@@ -1,0 +1,12 @@
+{
+  "name": "terminal-graphique",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Terminal graphique boursier (PWA)",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
