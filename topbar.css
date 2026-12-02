@@ -1,0 +1,68 @@
+/* Barre haute : actif + unites de temps */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.asset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  line-height: 1.15;
+}
+#asset-sym { font-weight: 700; font-size: 16px; }
+#asset-name {
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+.dot.ok { background: var(--ok); }
+.dot.ko { background: var(--ko); }
+
+#tfbar {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  scrollbar-width: none;
+}
+#tfbar::-webkit-scrollbar { display: none; }
+#tfbar button {
+  flex: 1 0 auto;
+  min-width: 44px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#tfbar button.on {
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.top-btn {
+  flex: none;
+  min-width: 44px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#btn-settings { font-size: 20px; }
