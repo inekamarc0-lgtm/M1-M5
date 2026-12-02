@@ -26,6 +26,9 @@ GT.Panel = class Panel {
     this.creating = null;   // boutons Terminer / Annuler affiches pendant la creation
     this.tmap = null;       // correspondance temps <-> indice de barre
     this.floatEl = null;
+    this.failUntil = 0;     // pas de nouvel essai avant cette heure (ms) : evite de harceler le serveur
+    this.fails = 0;
+    this.lastErr = '';
     this.raf = 0;
     this.token = 0;         // invalide les reponses d'un chargement perime
     this.busy = false;
@@ -67,7 +70,7 @@ GT.Panel = class Panel {
 
   async load(sym, tf) {
     const tok = ++this.token;
-    if (sym !== this.sym) { this.sel = null; this.draft = null; GT.drawCreate.reset(this); }
+    if (sym !== this.sym) { this.sel = null; this.draft = null; this.fails = 0; this.failUntil = 0; GT.drawCreate.reset(this); }
     this.sym = sym;
     this.tf = tf;
     this.busy = true;
@@ -83,6 +86,8 @@ GT.Panel = class Panel {
       this.vman = null;
       this.cross = null;
       this.resetView();
+      this.fails = 0;
+      this.failUntil = 0;
       this.setMsg(this.bars.length ? '' : 'Aucune donnée', !this.bars.length);
       if (this.onStatus) this.onStatus(true);
       if (this.onLoaded) this.onLoaded(this);
@@ -90,21 +95,46 @@ GT.Panel = class Panel {
       if (tok !== this.token) return;
       this.bars = [];
       this.meta = null;
-      this.setMsg(e.message, true);
+      this.noteFailure(e);
+      this.setMsg(this.retryText(), true);
       if (this.onStatus) this.onStatus(e.status !== 0);
     }
     this.busy = false;
     GT.render.schedule(this);
   }
 
+  // Apres un echec : on attend (delai qui double : 20 s, 40 s... 5 min, ou celui du serveur).
+  // Une erreur "symbole introuvable" ou "invalide" n'est jamais retentee toute seule.
+  noteFailure(e) {
+    this.fails++;
+    this.lastErr = e.message;
+    if (e.status === 404 || e.status === 400) { this.failUntil = Infinity; return; }
+    const own = Math.min(300, 20 * Math.pow(2, this.fails - 1));
+    this.failUntil = Date.now() + Math.max(own, e.retryAfter || 0) * 1000;
+  }
+
+  retryText() {
+    if (this.failUntil === Infinity) return this.lastErr;
+    const s = Math.max(1, Math.ceil((this.failUntil - Date.now()) / 1000));
+    return this.lastErr + ' — nouvel essai dans ' + s + ' s';
+  }
+
   // Mise a jour temps reel : remplace la derniere barre ou en ajoute.
   refreshLive() {
     if (!this.sym || this.busy || document.hidden) return;
+    if (Date.now() < this.failUntil) {                   // en attente apres un echec
+      if (!this.meta) this.setMsg(this.retryText(), true);
+      return;
+    }
+    if (!this.meta && this.failUntil !== Infinity) { this.load(this.sym, this.tf); return; }   // nouvel essai automatique
+    if (!this.meta) return;
     const tok = this.token;
     const self = this;
     GT.api.chart(this.sym, this.tf, true).then(function (r) {
       if (tok !== self.token || self.busy) return;
       const res = GT.bars.merge(self.bars, r.bars);
+      self.fails = 0;
+      self.failUntil = 0;
       if (self.onStatus) self.onStatus(true);
       if (!res.changed) return;
       if (res.appended && self.right < 0) self.right -= res.appended; // vue decalee : on la garde en place
@@ -112,6 +142,7 @@ GT.Panel = class Panel {
       self.recalcExtent();
       GT.render.schedule(self);
     }).catch(function (e) {
+      self.noteFailure(e);
       if (self.onStatus) self.onStatus(e.status !== 0);
     });
   }
