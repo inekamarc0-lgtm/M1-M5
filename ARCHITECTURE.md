@@ -13,6 +13,7 @@ framework. Il parle à des **ports**. Les adaptateurs sont branchés par
 | `server/application/get-quotes.js` | Cas d'usage : cotations multiples (échecs partiels) |
 | `server/application/search-symbols.js` | Cas d'usage : recherche |
 | `server/adapters/out/market/yahoo.js` | Adaptateur Yahoo (seul à connaître son format) |
+| `server/adapters/out/market/breaker.js` | Disjoncteur : après un refus du fournisseur, plus AUCUNE requête vers lui pendant 60 s, 2 min… (max 5 min) |
 | `server/adapters/out/cache/memory-cache.js` | Cache + partage des requêtes simultanées |
 | `server/adapters/in/http/routes-api.js` | Routes `/api/*` |
 | `server/adapters/in/http/static.js` | Fichiers de `public/` |
@@ -30,6 +31,7 @@ framework. Il parle à des **ports**. Les adaptateurs sont branchés par
 - `node server/tests/run-m2.js` : logique pure du navigateur (échelles, zoom, fusion).
 - `node server/tests/run-m3.js` : PWA côté serveur (service worker, manifeste, icônes).
 - `node server/tests/run-m4.js` : formats, échelles log/%, échelle manuelle, compression, registre des types.
+- `node server/tests/run-breaker.js` : le disjoncteur (aucune requête vers Yahoo pendant la pause).
 - `node server/tests/run-m5.js` : dessins (temps↔barre, distances, outils, magasin, annuler/rétablir, poignées).
 
 ## Dessins (jalon M5)
@@ -108,7 +110,8 @@ nom global. Les scripts se chargent dans cet ordre (voir `index.html`) :
 
 | Symptôme (navigateur) | Fichier |
 |---|---|
-| Page blanche | un nom global déclaré deux fois, ou un script manquant dans `index.html` |
+| Page blanche | un bandeau rouge en bas dit quel fichier manque (`js/boot-guard.js`) ; sinon un nom global déclaré deux fois |
+| « Limite atteinte / nouvel essai dans N s » | normal : Yahoo refuse, l'appli attend (`chart/panel.js` noteFailure, `server/.../breaker.js`) ; variable Render `COOLDOWN_S` (0 = désactivé) |
 | Geste qui ne répond pas / zoom bizarre | `chart/interaction.js`, `chart/scale.js` |
 | Bougies mal placées ou mal dessinées | `chart/render.js`, `chart/renderers/candles.js` |
 | Dates ou prix de l'axe | `chart/axes.js` |

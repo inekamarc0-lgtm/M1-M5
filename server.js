@@ -8,6 +8,7 @@ const path = require('path');
 const ports = require('./server/domain/ports');
 const { loadConfig } = require('./server/config/config');
 const { createMemoryCache } = require('./server/adapters/out/cache/memory-cache');
+const { createBreaker } = require('./server/adapters/out/market/breaker');
 const { createYahoo } = require('./server/adapters/out/market/yahoo');
 const { createGetChart } = require('./server/application/get-chart');
 const { createGetQuotes } = require('./server/application/get-quotes');
@@ -25,7 +26,10 @@ function buildServer(env) {
 
   // M1 : un seul fournisseur. Le registre multi-fournisseurs arrive au jalon M7.
   const market = ports.assertMarketPort(
-    createYahoo({ cache: cache, bases: config.yahooBases })
+    createYahoo({
+      cache: cache, bases: config.yahooBases,
+      breaker: createBreaker({ baseMs: config.cooldownS * 1000 })
+    })
   );
 
   const api = createApiHandler({
