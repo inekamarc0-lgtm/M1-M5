@@ -47,7 +47,9 @@ function createApiHandler(deps) {
       respond.sendJson(res, 200, body);
     } catch (e) {
       if (e instanceof ports.HttpErr) {
-        respond.sendJson(res, e.code, { error: e.message });
+        const body = { error: e.message };
+        if (e.retryAfter > 0) body.retryAfter = e.retryAfter;
+        respond.sendJson(res, e.code, body, e.retryAfter);
       } else {
         console.error('Erreur interne sur ' + url.pathname + ' : ' + (e && e.name));
         respond.sendJson(res, 500, { error: 'Erreur interne du serveur' });
