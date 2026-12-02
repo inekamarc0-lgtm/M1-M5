@@ -76,6 +76,7 @@ function createYahoo(opts) {
   const doFetch = o.fetchImpl || fetch;
   const bases = o.bases && o.bases.length ? o.bases : DEFAULT_BASES;
   const timeoutMs = o.timeoutMs || 10000;
+  const breaker = o.breaker || null;
 
   function run(key, ttl, fn) {
     return cache ? cache.wrap(key, ttl, fn) : fn();
@@ -84,6 +85,18 @@ function createYahoo(opts) {
   // Appelle Yahoo (query1 puis query2 si reseau/5xx). Le message d'erreur
   // ne contient jamais l'adresse appelee.
   async function request(pathAndQuery) {
+    if (breaker) breaker.check();                 // en pause : on n'appelle pas Yahoo
+    try {
+      const out = await rawRequest(pathAndQuery);
+      if (breaker) breaker.ok();
+      return out;
+    } catch (e) {
+      if (breaker) breaker.fail(e);
+      throw e;
+    }
+  }
+
+  async function rawRequest(pathAndQuery) {
     for (const base of bases) {
       let res;
       try {
@@ -96,6 +109,7 @@ function createYahoo(opts) {
       }
       if (res.status === 404) throw new HttpErr(404, 'Symbole introuvable');
       if (res.status === 429) throw new HttpErr(429, 'Limite atteinte, réessayez');
+      if (res.status === 401 || res.status === 403) throw new HttpErr(403, 'Accès refusé par le fournisseur');
       if (!res.ok) continue;
       try {
         return await res.json();
